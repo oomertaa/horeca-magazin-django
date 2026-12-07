@@ -1,0 +1,8 @@
+{% extends "horecaapp/baza.html" %}
+
+{% block titlu %}{{ titlu }}{% endblock %}
+
+{% block continut %}
+<h1>{{ titlu }}</h1>
+{{ continut|safe }}
+{% endblock %}

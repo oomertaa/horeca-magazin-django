@@ -1,0 +1,32 @@
+{% extends "horecaapp/baza.html" %}
+{% load static %}
+
+{% block titlu %}Acasă - {{ firma.nume }}{% endblock %}
+
+{% block continut %}
+<h1>{{ firma.nume }}</h1>
+<img src="{% static 'horecaapp/imagini/bucatarie.jpg' %}" alt="Bucătărie profesională">
+
+<section id="descriere">
+    <h2>Despre proiect</h2>
+    <p>Proiectul consta într-un website destinat vanzarii de produse horeca. Structura paginii va fi una clasică de magazin online. Căutarea unui produs/tip de produse se va putea face atat prin selectarea categoriei cât și prin search bar. Va contine opțiunile potrivite și pentru a se realiza cerea de oferta și pentru a oferi informațiile aferente livrării produselor.</p>
+</section>
+
+<section id="program">
+    <h2>Program de lucru</h2>
+    <ul>
+        <li>Luni - Vineri: 08:00 - 18:00</li>
+        <li>Sâmbătă: 09:00 - 14:00</li>
+        <li>Duminică: închis</li>
+    </ul>
+</section>
+
+<section id="promotii">
+    <h2>Promoții</h2>
+    <ul>
+        <li>-15% la vesela din porțelan pentru restaurante</li>
+        <li>Transport gratuit la comenzi de peste 2000 lei</li>
+        <li>Set de cuțite profesionale cadou la orice cuptor convecție</li>
+    </ul>
+</section>
+{% endblock %}

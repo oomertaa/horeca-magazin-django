@@ -1,0 +1,251 @@
+from django.shortcuts import render
+from django.http import HttpResponse
+from django.contrib import messages
+from django.conf import settings
+from django.utils.html import escape
+from datetime import datetime
+from urllib.parse import urlencode, urlparse
+from .models import Produs
+
+
+ZILE = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"]
+LUNI = ["Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
+        "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie"]
+
+FORMAT_DATA = "%A, %-d %B %Y"
+
+def data_in_romana(d, format=FORMAT_DATA):
+    format = (format.replace("%A", ZILE[d.weekday()])
+                    .replace("%B", LUNI[d.month - 1])
+                    .replace("%-d", str(d.day)))
+    return d.strftime(format)
+
+accesari = []
+
+PAGINI = ["/", "/info/", "/log/", "/istoric/", "/despre/"]
+PROPRIETATI = ["id", "ip_client", "url", "parametri", "data"]
+
+class Accesare:
+    ultimul_id = 0
+    def __init__(self, ip_client, url, parametri=None):
+        Accesare.ultimul_id += 1
+        self.id = Accesare.ultimul_id
+        self.ip_client = ip_client
+        self.url = url
+        self.parametri = parametri if parametri is not None else {}
+        self.data = datetime.now()
+
+    def lista_parametri(self):
+        return [(nume, valoare if valoare != "" else None)
+                for nume, valoare in self.parametri.items()]
+
+    def string_url(self):
+        if self.parametri:
+            return f"{self.url}?{urlencode(self.parametri, doseq=True)}"
+        return self.url
+
+    def pagina(self):
+        return urlparse(self.url).path
+
+    def calculeaza_data(self, format=FORMAT_DATA, tip=""):
+        if tip == "zi":
+            continut = data_in_romana(self.data, FORMAT_DATA)
+        elif tip == "timp":
+            continut = self.data.strftime("%H:%M:%S")
+        else:
+            continut = data_in_romana(self.data, format)
+        return f"""
+        <section>
+            <h2>Data și ora</h2>
+            <p>{continut}</p>
+        </section>"""
+
+
+    def __str__(self):
+        return (f"id: {self.id}\n"
+                f"ip_client: {self.ip_client}\n"
+                f"string_url: {self.string_url()}\n"
+                f"pagina: {self.pagina()}\n"
+                f"calculeaza_data: {self.calculeaza_data(FORMAT_DATA + ' %H:%M:%S')}\n"
+                f"lista_parametri: {self.lista_parametri()}")
+
+def inregistreaza_accesare(request):
+    parametri = {nume: valori if len(valori) > 1 else valori[0] for nume, valori in request.GET.lists()}
+    accesare = Accesare(request.ip_client, request.build_absolute_uri(request.path), parametri)
+    accesari.append(accesare)
+    print(accesare)
+    return accesare
+
+def pagina_html(request, titlu, continut, status=200):
+    return render(request, "horecaapp/pagina.html", {"titlu": titlu, "continut": continut}, status=status)
+
+def valoare_proprietate(accesare, nume):
+    if nume == "data":
+        return data_in_romana(accesare.data, FORMAT_DATA + " %H:%M:%S")
+    return escape(str(getattr(accesare, nume)))
+
+def principala(request):
+    inregistreaza_accesare(request)
+    messages.info(request, "Bine ați venit! Consultați secțiunea Promoții pentru ofertele lunii curente.")
+    return render(request, "horecaapp/principala.html")
+
+def info(request):
+    accesare = inregistreaza_accesare(request)
+    messages.debug(request, f'Parametrul "data" = "{request.GET.get("data", "")}", IP client: {request.ip_client}')
+    return render(request, "horecaapp/info.html", {
+        "sectiune_data": accesare.calculeaza_data(FORMAT_DATA + " %H:%M:%S", request.GET.get("data", "")),
+    })
+
+def log(request):
+    inregistreaza_accesare(request)
+
+    selectie = accesari
+    iduri = request.GET.getlist("iduri")
+    if iduri:
+        dubluri = request.GET.get("dubluri", "false") == "true"
+        dupa_id = {a.id: a for a in accesari}
+        selectie = []
+        vazute = set()
+        ignorate = 0
+        for grup in iduri:
+            for bucata in grup.split(","):
+                bucata = bucata.strip()
+                if not bucata.isdigit():
+                    messages.error(request, f'Id-ul "{bucata}" nu este un număr')
+                    continue
+                id_accesare = int(bucata)
+                if id_accesare not in dupa_id:
+                    messages.error(request, f"Nu există accesarea cu id-ul {id_accesare}")
+                    continue
+                if id_accesare in vazute and not dubluri:
+                    ignorate += 1
+                    continue
+                vazute.add(id_accesare)
+                selectie.append(dupa_id[id_accesare])
+        if ignorate:
+            messages.warning(request, f"Au fost ignorate {ignorate} id-uri duplicate (folosiți dubluri=true pentru a le păstra)")
+        if selectie:
+            messages.success(request, f"Au fost găsite {len(selectie)} accesări după id-urile cerute")
+        messages.debug(request, f"Filtru iduri={iduri}, dubluri={dubluri}: {len(selectie)} din {len(accesari)} accesări selectate")
+
+    ultimele = request.GET.get("ultimele")
+    if ultimele is not None:
+        try:
+            n = int(ultimele)
+        except ValueError:
+            n = -1
+        if n < 0:
+            messages.error(request, f'Parametrul ultimele trebuie să fie un număr întreg pozitiv, nu "{ultimele}"')
+            return pagina_html(request, "Log", "", 400)
+        if n > len(selectie):
+            messages.warning(request, f"Există doar {len(selectie)} accesări față de {n} accesări cerute")
+        else:
+            selectie = selectie[len(selectie) - n:]
+
+    tabel = request.GET.get("tabel")
+    if tabel:
+        coloane = PROPRIETATI if tabel == "tot" else [c.strip() for c in tabel.split(",")]
+        for c in coloane:
+            if c not in PROPRIETATI:
+                messages.error(request, f'Proprietatea "{c}" nu există')
+        coloane = [c for c in coloane if c in PROPRIETATI]
+        antet = "".join(f"<th>{c}</th>" for c in coloane)
+        randuri = "".join(
+            "<tr>" + "".join(f"<td>{valoare_proprietate(a, c)}</td>" for c in coloane) + "</tr>"
+            for a in selectie)
+        afisare = f'<table border="1"><tr>{antet}</tr>{randuri}</table>'
+    else:
+        elemente = "".join(f"<li>{a.id}: {escape(a.string_url())}</li>" for a in selectie)
+        afisare = f"<ul>{elemente}</ul>"
+
+    numar_accesari = {p: 0 for p in PAGINI}
+    for a in accesari:
+        if a.pagina() in numar_accesari:
+            numar_accesari[a.pagina()] += 1
+    cea_mai_putin = min(numar_accesari, key=numar_accesari.get)
+    cea_mai_mult = max(numar_accesari, key=numar_accesari.get)
+    afisare += f"""
+        <p>Pagina cea mai puțin accesată: {cea_mai_putin} ({numar_accesari[cea_mai_putin]} accesări)</p>
+        <p>Pagina cea mai accesată: {cea_mai_mult} ({numar_accesari[cea_mai_mult]} accesări)</p>"""
+
+    tip_accesari = request.GET.get("accesari")
+    if tip_accesari == "nr":
+        afisare += f"""
+        <section>
+            <h2>Număr accesări</h2>
+            <p>De la pornirea serverului au fost {len(accesari)} accesări.</p>
+        </section>"""
+    elif tip_accesari == "detalii":
+        elemente = "".join(
+            f"<li>Accesarea {a.id}: {data_in_romana(a.data, FORMAT_DATA + ' %H:%M:%S')}</li>"
+            for a in selectie)
+        afisare += f"""
+        <section>
+            <h2>Detalii accesări</h2>
+            <ul>{elemente}</ul>
+        </section>"""
+
+    nume_parametri = list(request.GET.keys())
+    afisare += f"""
+        <section>
+            <h2>Parametri</h2>
+            <p>Pagina a primit {len(nume_parametri)} parametri: {escape(", ".join(nume_parametri))}</p>
+        </section>"""
+
+    return pagina_html(request, "Log", afisare)
+
+def istoric(request):
+    inregistreaza_accesare(request)
+    an_infiintare = settings.FIRMA["an_infiintare"]
+    messages.info(request, f"În {datetime.now().year} împlinim {datetime.now().year - an_infiintare} ani de activitate.")
+    return pagina_html(request, "Istoric", f"<p>Pe această pagină veți putea citi istoria firmei {settings.FIRMA['nume']}, de la înființarea din {an_infiintare} până astăzi.</p>")
+
+def despre(request):
+    inregistreaza_accesare(request)
+    return render(request, "horecaapp/despre.html")
+
+#def afis_produse(request):
+#    inregistreaza_accesare(request)
+#    produse = Produs.objects.all()
+#    return render(request, "horecaapp/afisare.html", {
+#        "nr_produse": len(produse),
+#        "produse": produse,
+#    })
+
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+
+def afis_produse(request):
+    nrPagina=request.GET.get("pagina")
+    if not nrPagina:
+        nrPagina = 1
+    produse=Produs.objects.all()
+    paginator = Paginator(produse, 5)
+    try:
+        obPagina = paginator.page(nrPagina)
+    except PageNotAnInteger:
+        messages.warning(request, f'"{nrPagina}" nu este un număr de pagină valid, se afișează prima pagină.')
+        obPagina = paginator.page(1)
+    except EmptyPage:
+        obPagina=None
+        messages.error(request, f"Pagina {nrPagina} nu există: nu mai sunt produse (total {paginator.num_pages} pagini).")
+    if obPagina is not None:
+        messages.debug(request, f"Paginator: {paginator.count} produse în BD, {paginator.per_page} pe pagină, pagina {obPagina.number}/{paginator.num_pages}")
+    return render(request, 'horecaapp/afisare.html', {'pagina': obPagina})
+
+
+def in_lucru(request):
+    inregistreaza_accesare(request)
+    return render(request, "horecaapp/in_lucru.html")
+
+def detalii_accesare(request, id):
+    inregistreaza_accesare(request)
+    gasita = next((a for a in accesari if a.id == int(id)), None)
+    if gasita is None:
+        messages.error(request, f"Nu există accesarea cu id-ul {id}.")
+        return pagina_html(request, f"Accesarea {id}", "", 404)
+    messages.success(request, f"Accesarea {id} a fost găsită.")
+    randuri = "".join(f"<tr><th>{p}</th><td>{valoare_proprietate(gasita, p)}</td></tr>" for p in PROPRIETATI)
+    randuri += f"<tr><th>string_url</th><td>{escape(gasita.string_url())}</td></tr>"
+    randuri += f"<tr><th>pagina</th><td>{escape(gasita.pagina())}</td></tr>"
+    randuri += f"<tr><th>lista_parametri</th><td>{escape(str(gasita.lista_parametri()))}</td></tr>"
+    return pagina_html(request, f"Accesarea {id}", f'<table border="1">{randuri}</table>')

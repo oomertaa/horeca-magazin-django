@@ -1,0 +1,19 @@
+# mediul virtual (se reface cu: pip install -r requirements.txt)
+venv/
+.venv/
+
+# fisiere generate de Python
+__pycache__/
+*.py[cod]
+
+# backup-uri ale bazei de date
+*.dump
+*.sqlite3
+
+# setari locale ale editorului
+.vscode/
+
+# fisiere temporare / de sistem
+*.log
+Thumbs.db
+.DS_Store

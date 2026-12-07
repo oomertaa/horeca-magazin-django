@@ -1,0 +1,23 @@
+{% extends "horecaapp/baza.html" %}
+{% load static %}
+
+{% block titlu %}Despre noi{% endblock %}
+
+{% block continut %}
+<h1>Despre noi</h1>
+
+<section id="cine-suntem">
+    <h2>Cine suntem</h2>
+    <img src="{% static 'horecaapp/imagini/bucatarie.jpg' %}" alt="Bucătari în bucătăria profesională">
+    <p>Suntem un magazin online care vinde echipamente și ustensile pentru restaurante, hoteluri și cafenele. Din {{ firma.an_infiintare }} livrăm în toată țara, de la vase și tacâmuri până la cuptoare profesionale.</p>
+</section>
+
+<section id="valori">
+    <h2>Valorile noastre</h2>
+    <ul>
+        <li>Produse testate în bucătării profesionale</li>
+        <li>Consultanță gratuită la amenajarea unei bucătării</li>
+        <li>Service și piese de schimb pentru tot ce vindem</li>
+    </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,114 @@
+/* Stiluri proprii pentru framework-ul de mesaje Django.
+   Fiecare nivel are culoare, bordura, fundal si font diferite. */
+
+.mesaje {
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mesaj {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+}
+
+.mesaj-eticheta {
+    flex-shrink: 0;
+    font-size: 0.75em;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+}
+
+/* DEBUG: aspect de consola/terminal, monospace, pentru dezvoltator */
+.mesaj-debug {
+    background: #1e1e1e;
+    color: #9cdcfe;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 0.85em;
+    border: 1px dashed #6a9955;
+}
+.mesaj-debug .mesaj-eticheta {
+    color: #1e1e1e;
+    background: #6a9955;
+}
+.mesaj-debug .mesaj-text::before {
+    content: "> ";
+    color: #6a9955;
+}
+
+/* INFO: notita albastra, discreta, cu colturi rotunjite si bara in stanga */
+.mesaj-info {
+    background: #e8f1fb;
+    color: #1d4f7a;
+    border-left: 6px solid #2f80c9;
+    border-radius: 0 12px 12px 0;
+    font-style: italic;
+}
+.mesaj-info .mesaj-eticheta {
+    color: #fff;
+    background: #2f80c9;
+    border-radius: 50px;
+    font-style: normal;
+}
+
+/* SUCCESS: verde, forma de "pastila", cu bifa */
+.mesaj-success {
+    background: linear-gradient(90deg, #d7f5df, #f2fff5);
+    color: #1d6b34;
+    border: 2px solid #34a853;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(52, 168, 83, 0.25);
+}
+.mesaj-success .mesaj-eticheta {
+    color: #fff;
+    background: #34a853;
+    border-radius: 999px;
+}
+.mesaj-success .mesaj-eticheta::before {
+    content: "\2714  ";
+}
+
+/* WARNING: banda de avertizare galben-negru, colt taiat */
+.mesaj-warning {
+    background: #fff6d6;
+    color: #6b4e00;
+    border: 2px solid #e0a800;
+    border-top: 6px solid transparent;
+    border-image: repeating-linear-gradient(45deg, #e0a800 0 10px, #2b2b2b 10px 20px) 6;
+    font-weight: bold;
+}
+.mesaj-warning .mesaj-eticheta {
+    color: #2b2b2b;
+    background: #ffc107;
+}
+.mesaj-warning .mesaj-eticheta::before {
+    content: "\26A0  ";
+}
+
+/* ERROR: rosu intens, chenar dublu, animatie scurta de "tremurat" */
+.mesaj-error {
+    background: #fde8e8;
+    color: #8b0000;
+    border: 4px double #c62828;
+    animation: tremura 0.4s ease-in-out 1;
+}
+.mesaj-error .mesaj-eticheta {
+    color: #fff;
+    background: #c62828;
+}
+.mesaj-error .mesaj-eticheta::before {
+    content: "\2716  ";
+}
+
+@keyframes tremura {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
