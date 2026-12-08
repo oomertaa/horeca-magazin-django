@@ -1,0 +1,67 @@
+:root,
+html[data-theme="light"],
+html[data-theme="dark"] {
+    --body-fg: #2b2b2b;
+    --body-bg: #fffdf9;
+    --body-quiet-color: #6b5d55;
+    --body-loud-color: #000;
+    --darkened-bg: #f7efe6;
+    --selected-bg: #f0d9c8;
+    --hairline-color: #eadfd4;
+    --border-color: #d8c6b6;
+    --primary: #7a2e1d;              /* antet + titlurile modulelor */
+    --primary-fg: #fff;
+    --accent: #f0b27a;               /* numele site-ului din antet */
+    --secondary: #a8432c;
+    --header-bg: #7a2e1d;
+    --header-color: #fbe9d7;
+    --header-branding-color: #ffffff;
+    --header-link-color: #ffffff;
+    --breadcrumbs-bg: #d98e4a;        /* bara "breadcrumbs" */
+    --breadcrumbs-fg: #3b1a10;
+    --breadcrumbs-link-fg: #3b1a10;
+    --link-fg: #8f3a26;
+    --link-hover-color: #d35400;
+    --selected-row: #ffe7a3;          /* randul selectat (checkbox bifat) */
+    --button-bg: #a8432c;
+    --button-hover-bg: #7a2e1d;
+    --default-button-bg: #7a2e1d;
+    --default-button-hover-bg: #5a1f12;
+}
+
+/* culoarea de background a paginii */
+body {
+    background-color: #f4efe8;
+}
+
+#content {
+    background-color: #fffdf9;
+}
+
+/* background-ul meniului (bara laterala cu modelele) */
+#nav-sidebar,
+.toggle-nav-sidebar {
+    background-color: #f0d9c8;
+}
+
+#nav-sidebar .module caption,
+.module h2,
+.module caption {
+    background-color: #a8432c;
+}
+
+/* sigla din antet */
+.sigla-admin {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sigla-admin img {
+    border-radius: 50%;
+}
+
+/* randul selectat in listari */
+#changelist table tbody tr.selected {
+    background-color: var(--selected-row);
+}

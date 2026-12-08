@@ -57,7 +57,7 @@ ROOT_URLCONF = 'horeca.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -130,6 +130,8 @@ STATIC_URL = 'static/'
 # fisiere incarcate
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+STOC_MIN = 5
 
 FIRMA = {
     "nume": "HorecaPro Echipamente SRL",
