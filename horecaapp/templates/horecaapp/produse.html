@@ -1,0 +1,95 @@
+{% extends "horecaapp/baza.html" %}
+{% load static produse_extra %}
+
+{% block titlu %}{% if categorie %}{{ categorie.nume }}{% else %}Produse{% endif %} - {{ firma.nume }}{% endblock %}
+
+{% block continut %}
+{% if categorie %}
+<section class="antet-categorie" style="--culoare-cat: {{ categorie.culoare }}">
+    <i class="{{ categorie.sigla }} icon-categorie"></i>
+    <div>
+        <h1>{{ categorie.nume }}</h1>
+        {% if categorie.descriere %}<p>{{ categorie.descriere }}</p>{% endif %}
+        <a href="{% url 'produse' %}">&larr; Toate produsele</a>
+    </div>
+</section>
+{% else %}
+<h1>Toate produsele</h1>
+{% endif %}
+
+{# sortare: ?sort=a|d&coloana=... #}
+<div class="bara-sortare">
+    <span>Sortează după:</span>
+    {% for cheie, eticheta in coloane_sortare %}
+    <span class="grup-sortare{% if sort and coloana == cheie %} activ{% endif %}">
+        {{ eticheta }}
+        <a href="{% url_cu sort='a' coloana=cheie %}" title="crescător"
+           class="{% if sort == 'a' and coloana == cheie %}selectat{% endif %}">&#9650;</a>
+        <a href="{% url_cu sort='d' coloana=cheie %}" title="descrescător"
+           class="{% if sort == 'd' and coloana == cheie %}selectat{% endif %}">&#9660;</a>
+    </span>
+    {% endfor %}
+</div>
+
+{# tagurile active, cu "x" pentru eliminare #}
+{% if taguri_active %}
+<div class="taguri-active">
+    <span>Filtrare după taguri:</span>
+    {% for tag in taguri_active %}
+    <a class="tag-activ" href="{% url_cu sterge_tag=tag %}" title="Elimină tagul din filtrare">
+        {{ tag }} <span class="x">&times;</span>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if pagina is not None %}
+    {% include "horecaapp/paginare.html" %}
+    <p class="info-afisare">
+        {% if pagina.paginator.count %}
+        Se afișează produsele între {{ pagina.start_index }} și {{ pagina.end_index }} din totalul de {{ pagina.paginator.count }} produse{% if categorie %} din categoria „{{ categorie.nume }}”{% endif %}.
+        {% else %}
+        Nu există produse care să corespundă filtrării.
+        {% endif %}
+    </p>
+
+    <div class="grila-produse">
+    {% for produs in pagina.object_list %}
+        <article class="card-produs{% if produs.stoc < stoc_min %} stoc-limitat{% endif %}"
+                 style="--culoare-cat: {{ produs.categorie.culoare }}">
+            <a href="{{ produs.get_absolute_url }}" class="imagine-card">
+                {% if produs.imagine %}
+                <img src="{{ produs.imagine.url }}" alt="{{ produs.nume }}" loading="lazy">
+                {% else %}
+                <img src="{% static 'horecaapp/imagini/imagine_indisponibila.svg' %}" alt="Imagine indisponibilă" loading="lazy">
+                {% endif %}
+            </a>
+            {% if produs.stoc < stoc_min %}
+            <span class="eticheta-stoc"><i class="fa-solid fa-triangle-exclamation"></i> Stoc limitat</span>
+            {% endif %}
+            <h2><a href="{{ produs.get_absolute_url }}">{{ produs.nume }}</a></h2>
+            <a class="eticheta-categorie" href="{{ produs.categorie.get_absolute_url }}">
+                <i class="{{ produs.categorie.sigla }}"></i> {{ produs.categorie.nume }}
+            </a>
+            <ul class="specificatii">
+                <li><strong>{{ produs.pret }} lei</strong></li>
+                <li>Material: {{ produs.get_material_display }}</li>
+                {% if produs.brand %}<li>Brand: {{ produs.brand.nume }}</li>{% endif %}
+                <li>Stoc: {{ produs.stoc }} buc.{% if not produs.disponibil %} (indisponibil){% endif %}</li>
+            </ul>
+            {% if produs.taguri %}
+            <div class="taguri">
+                {% for tag in produs.taguri %}
+                <a href="{% url_cu adauga_tag=tag %}" class="tag{% if tag in taguri_active %} activ{% endif %}">#{{ tag }}</a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </article>
+    {% endfor %}
+    </div>
+
+    {% include "horecaapp/paginare.html" %}
+{% else %}
+    <a href="{% url_cu pagina=1 %}">Înapoi la prima pagină</a>
+{% endif %}
+{% endblock %}

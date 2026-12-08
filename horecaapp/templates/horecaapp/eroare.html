@@ -1,0 +1,12 @@
+{% extends "horecaapp/baza.html" %}
+
+{% block titlu %}Eroare {{ status }} - {{ firma.nume }}{% endblock %}
+
+{% block continut %}
+<section class="pagina-eroare">
+    <p class="cod-eroare">{{ status }}</p>
+    <h1>{{ titlu }}</h1>
+    <p>{{ mesaj }}</p>
+    <p><a href="{% url 'produse' %}">Vezi toate produsele</a> sau <a href="{% url 'principala' %}">mergi la pagina principală</a>.</p>
+</section>
+{% endblock %}

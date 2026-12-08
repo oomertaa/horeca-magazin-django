@@ -5,7 +5,8 @@ from django.conf import settings
 from django.utils.html import escape
 from datetime import datetime
 from urllib.parse import urlencode, urlparse
-from .models import Produs
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from .models import Produs, Categorie
 
 
 ZILE = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"]
@@ -204,33 +205,95 @@ def despre(request):
     inregistreaza_accesare(request)
     return render(request, "horecaapp/despre.html")
 
-#def afis_produse(request):
-#    inregistreaza_accesare(request)
-#    produse = Produs.objects.all()
-#    return render(request, "horecaapp/afisare.html", {
-#        "nr_produse": len(produse),
-#        "produse": produse,
-#    })
+COLOANE_SORTARE = {
+    "nume": ("nume", "Nume"),
+    "pret": ("pret", "Preț"),
+    "stoc": ("stoc", "Stoc"),
+    "data": ("data_adaugare", "Data adăugării"),
+    "garantie": ("garantie_luni", "Garanție"),
+}
 
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
-def afis_produse(request):
-    nrPagina=request.GET.get("pagina")
-    if not nrPagina:
-        nrPagina = 1
-    produse=Produs.objects.all()
-    paginator = Paginator(produse, 5)
+def pagina_eroare(request, titlu, mesaj, status=404):
+    return render(request, "horecaapp/eroare.html",
+                  {"titlu": titlu, "mesaj": mesaj, "status": status}, status=status)
+
+
+def lista_produse(request, produse, categorie=None):
+    # filtrare dupa taguri
+    taguri_active = list(dict.fromkeys(t for t in request.GET.getlist("tag") if t))
+    if taguri_active:
+        produse = produse.filter(taguri__contains=taguri_active)
+
+    # sortare
+    sort = request.GET.get("sort")
+    coloana = request.GET.get("coloana", "pret")
+    if sort is not None:
+        if sort not in ("a", "d"):
+            messages.warning(request, f'Parametrul sort="{sort}" nu e valid (folosiți a sau d), produsele nu au fost sortate.')
+            sort = None
+        elif coloana not in COLOANE_SORTARE:
+            messages.warning(request, f'Nu se poate sorta după coloana "{coloana}".')
+            sort = None
+        else:
+            camp = COLOANE_SORTARE[coloana][0]
+            produse = produse.order_by(("-" if sort == "d" else "") + camp, "id")
+
+    # paginare
+    nrPagina = request.GET.get("pagina") or 1
+    paginator = Paginator(produse, settings.PROD_PER_PAG)
     try:
         obPagina = paginator.page(nrPagina)
     except PageNotAnInteger:
         messages.warning(request, f'"{nrPagina}" nu este un număr de pagină valid, se afișează prima pagină.')
         obPagina = paginator.page(1)
     except EmptyPage:
-        obPagina=None
+        obPagina = None
         messages.error(request, f"Pagina {nrPagina} nu există: nu mai sunt produse (total {paginator.num_pages} pagini).")
     if obPagina is not None:
-        messages.debug(request, f"Paginator: {paginator.count} produse în BD, {paginator.per_page} pe pagină, pagina {obPagina.number}/{paginator.num_pages}")
-    return render(request, 'horecaapp/afisare.html', {'pagina': obPagina})
+        messages.debug(request, f"Paginator: {paginator.count} produse selectate, {paginator.per_page} pe pagină, "
+                                f"pagina {obPagina.number}/{paginator.num_pages}, taguri={taguri_active}, sort={sort}, coloana={coloana}")
+
+    return render(request, "horecaapp/produse.html", {
+        "pagina": obPagina,
+        "categorie": categorie,
+        "taguri_active": taguri_active,
+        "sort": sort,
+        "coloana": coloana,
+        "coloane_sortare": [(cheie, eticheta) for cheie, (_, eticheta) in COLOANE_SORTARE.items()],
+        "stoc_min": settings.STOC_MIN,
+    })
+
+
+def afis_produse(request):
+    inregistreaza_accesare(request)
+    return lista_produse(request, Produs.objects.select_related("categorie", "brand"))
+
+
+def afis_categorie(request, slug):
+    inregistreaza_accesare(request)
+    try:
+        categorie = Categorie.objects.get(slug=slug)
+    except Categorie.DoesNotExist:
+        return pagina_eroare(request, "Categorie inexistentă", f'Categoria "{slug}" nu există.')
+    return lista_produse(request, categorie.produse.select_related("categorie", "brand"), categorie)
+
+
+def detalii_produs(request, id):
+    inregistreaza_accesare(request)
+    produs = (Produs.objects.select_related("categorie", "brand")
+              .prefetch_related("ambalaje", "servicii").filter(id=id).first())
+    if produs is None:
+        return pagina_eroare(request, "Produs inexistent", f"Produsul cu id-ul {id} nu există.")
+    # produse din aceeasi categorie
+    similare = (Produs.objects.filter(categorie=produs.categorie)
+                .exclude(id=produs.id)
+                .order_by("?")[:settings.NR_PRODUSE_SIMILARE])
+    return render(request, "horecaapp/produs.html", {
+        "produs": produs,
+        "similare": similare,
+        "stoc_min": settings.STOC_MIN,
+    })
 
 
 def in_lucru(request):

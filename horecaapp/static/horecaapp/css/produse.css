@@ -1,0 +1,316 @@
+.icon-meniu {
+    width: 1.3em;
+    text-align: center;
+    background: #fff;
+    border-radius: 50%;
+    padding: 3px;
+    margin-right: 4px;
+}
+
+/* antetul paginii unei categorii: culoarea si iconul din BD */
+.antet-categorie {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    border-radius: 8px;
+    color: #fff;
+    background: linear-gradient(120deg, var(--culoare-cat), #2b2b2b);
+}
+
+.antet-categorie h1 {
+    color: #fff;
+    margin: 0 0 6px;
+}
+
+.antet-categorie p {
+    margin: 0 0 6px;
+}
+
+.antet-categorie a {
+    color: #fff;
+}
+
+.icon-categorie {
+    font-size: 3em;
+    width: 72px;
+    text-align: center;
+}
+
+/* sortare */
+.bara-sortare {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 0.9em;
+}
+
+.grup-sortare {
+    padding: 4px 8px;
+    border: 1px solid #e0cfc0;
+    border-radius: 6px;
+}
+
+.grup-sortare.activ {
+    border-color: #7a2e1d;
+    background: #fbefe6;
+}
+
+.grup-sortare a {
+    text-decoration: none;
+    color: #a8432c;
+    padding: 0 2px;
+}
+
+.grup-sortare a.selectat {
+    color: #fff;
+    background: #7a2e1d;
+    border-radius: 3px;
+}
+
+/* taguri */
+.taguri-active {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.tag-activ {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 16px;
+    background: #7a2e1d;
+    color: #fff;
+    text-decoration: none;
+}
+
+.tag-activ .x {
+    font-weight: bold;
+    background: rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+    text-align: center;
+}
+
+.tag-activ:hover .x {
+    background: #c0392b;
+}
+
+.taguri {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.tag {
+    font-size: 0.8em;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #f0e6dc;
+    color: #7a2e1d;
+    text-decoration: none;
+}
+
+.tag:hover,
+.tag.activ {
+    background: #7a2e1d;
+    color: #fff;
+}
+
+/* paginare */
+.paginare {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+    flex-wrap: wrap;
+}
+
+.paginare a,
+.paginare .dezactivat {
+    padding: 6px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.paginare a {
+    background: #7a2e1d;
+    color: #fff;
+}
+
+.paginare .dezactivat {
+    background: #eee;
+    color: #999;
+}
+
+.info-afisare {
+    font-style: italic;
+    color: #6b5d55;
+}
+
+/* cardurile de produs */
+.grila-produse {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.card-produs {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border: 2px solid var(--culoare-cat);
+    border-top-width: 8px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #fff 70%, color-mix(in srgb, var(--culoare-cat) 12%, #fff));
+}
+
+.card-produs h2 {
+    font-size: 1.05em;
+    margin: 4px 0 0;
+    border: none;
+}
+
+.card-produs h2 a {
+    color: #2b2b2b;
+}
+
+.imagine-card img,
+main .card-produs img {
+    margin: 0;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.eticheta-categorie {
+    align-self: flex-start;
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: var(--culoare-cat);
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.85em;
+}
+
+.specificatii {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.9em;
+}
+
+/* stoc limitat: chenar rosu care pulseaza + eticheta */
+.card-produs.stoc-limitat {
+    border-color: #c0392b;
+    animation: puls-stoc 1.6s ease-in-out infinite;
+}
+
+.eticheta-stoc {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: #c0392b;
+    color: #fff;
+    font-size: 0.8em;
+    font-weight: bold;
+}
+
+.card-produs .eticheta-stoc {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+}
+
+@keyframes puls-stoc {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.45); }
+    50% { box-shadow: 0 0 0 8px rgba(192, 57, 43, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-produs.stoc-limitat { animation: none; }
+}
+
+/* pagina unui produs */
+.detalii-produs .eticheta-stoc {
+    margin-left: 8px;
+}
+
+.detalii-continut {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.tabel-detalii th {
+    width: 40%;
+    color: #7a2e1d;
+}
+
+.tabel-detalii tr:nth-child(odd) {
+    background: #faf5f0;
+}
+
+.grila-similare {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.card-similar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid #e0cfc0;
+    border-radius: 8px;
+    color: #2b2b2b;
+    text-decoration: none;
+}
+
+.card-similar:hover {
+    border-color: #7a2e1d;
+}
+
+main .card-similar img {
+    margin: 0;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.card-similar .pret {
+    font-weight: bold;
+    color: #1e7d32;
+}
+
+/* pagina de eroare */
+.pagina-eroare {
+    text-align: center;
+    padding: 24px 0;
+}
+
+.cod-eroare {
+    font-size: 4em;
+    font-weight: bold;
+    color: #c0392b;
+    margin: 0;
+}
+
+@media (max-width: 760px) {
+    .detalii-continut {
+        grid-template-columns: 1fr;
+    }
+}

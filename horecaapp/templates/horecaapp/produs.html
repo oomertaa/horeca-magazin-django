@@ -1,0 +1,71 @@
+{% extends "horecaapp/baza.html" %}
+{% load static %}
+
+{% block titlu %}{{ produs.nume }} - {{ firma.nume }}{% endblock %}
+
+{% block continut %}
+<article class="detalii-produs" style="--culoare-cat: {{ produs.categorie.culoare }}">
+    <p><a href="{% url 'produse' %}">&larr; Toate produsele</a></p>
+    <h1>{{ produs.nume }}</h1>
+    <a class="eticheta-categorie" href="{{ produs.categorie.get_absolute_url }}">
+        <i class="{{ produs.categorie.sigla }}"></i> {{ produs.categorie.nume }}
+    </a>
+    {% if produs.stoc < stoc_min %}
+    <span class="eticheta-stoc"><i class="fa-solid fa-triangle-exclamation"></i> Stoc limitat</span>
+    {% endif %}
+
+    <div class="detalii-continut">
+        {% if produs.imagine %}
+        <img src="{{ produs.imagine.url }}" alt="{{ produs.nume }}">
+        {% else %}
+        <img src="{% static 'horecaapp/imagini/imagine_indisponibila.svg' %}" alt="Imagine indisponibilă">
+        {% endif %}
+
+        <table class="tabel-detalii">
+            <tr><th>Preț</th><td><strong>{{ produs.pret }} lei</strong></td></tr>
+            <tr><th>Descriere</th><td>{{ produs.descriere|default:"-" }}</td></tr>
+            <tr><th>Brand</th><td>{% if produs.brand %}{{ produs.brand.nume }} ({{ produs.brand.tara_origine|default:"țară necunoscută" }}){% else %}-{% endif %}</td></tr>
+            <tr><th>Material</th><td>{{ produs.get_material_display }}</td></tr>
+            <tr><th>Culoare</th><td>{{ produs.culoare|default:"-" }}</td></tr>
+            <tr><th>Culori disponibile</th><td>{{ produs.culori_disponibile|join:", "|default:"-" }}</td></tr>
+            <tr><th>Greutate</th><td>{% if produs.greutate_kg %}{{ produs.greutate_kg }} kg{% else %}-{% endif %}</td></tr>
+            <tr><th>Garanție</th><td>{{ produs.garantie_luni }} luni</td></tr>
+            <tr><th>Nivel rezistență</th><td>{{ produs.nivel_rezistenta }}/10</td></tr>
+            <tr><th>Stoc</th><td>{{ produs.stoc }} buc.</td></tr>
+            <tr><th>Disponibil</th><td>{{ produs.disponibil|yesno:"da,nu" }}</td></tr>
+            <tr><th>Adăugat la</th><td>{{ produs.data_adaugare|date:"d.m.Y H:i" }}</td></tr>
+            <tr><th>Ambalaje</th><td>{{ produs.ambalaje.all|join:", "|default:"-" }}</td></tr>
+            <tr><th>Servicii adiționale</th><td>{{ produs.servicii.all|join:", "|default:"-" }}</td></tr>
+            <tr>
+                <th>Taguri</th>
+                <td class="taguri">
+                    {% for tag in produs.taguri %}
+                    <a class="tag" href="{% url 'produse' %}?tag={{ tag|urlencode }}">#{{ tag }}</a>
+                    {% empty %}-{% endfor %}
+                </td>
+            </tr>
+        </table>
+    </div>
+</article>
+
+<section class="produse-similare">
+    <h2>Produse din aceeași categorie</h2>
+    {% if similare %}
+    <div class="grila-similare">
+        {% for p in similare %}
+        <a class="card-similar" href="{{ p.get_absolute_url }}">
+            {% if p.imagine %}
+            <img src="{{ p.imagine.url }}" alt="{{ p.nume }}" loading="lazy">
+            {% else %}
+            <img src="{% static 'horecaapp/imagini/imagine_indisponibila.svg' %}" alt="Imagine indisponibilă" loading="lazy">
+            {% endif %}
+            <span class="nume">{{ p.nume }}</span>
+            <span class="pret">{{ p.pret }} lei</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p>Nu există alte produse în această categorie.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -65,6 +65,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'horecaapp.context_processors.date_firma',
+                'horecaapp.context_processors.categorii_meniu',
             ],
         },
     },
@@ -132,6 +133,8 @@ MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 STOC_MIN = 5
+PROD_PER_PAG = 6
+NR_PRODUSE_SIMILARE = 3
 
 FIRMA = {
     "nume": "HorecaPro Echipamente SRL",

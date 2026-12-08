@@ -6,6 +6,8 @@
     <title>{% block titlu %}{{ firma.nume }}{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'horecaapp/css/nav.css' %}">
     <link rel="stylesheet" href="{% static 'horecaapp/css/mesaje.css' %}">
+    <link rel="stylesheet" href="{% static 'horecaapp/css/produse.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
     <header>
@@ -26,6 +28,19 @@
                         <li><a href="{% url 'produse' %}">Toate produsele</a></li>
                         <li><a href="{% url 'cerere_oferta' %}">Cerere de ofertă</a></li>
                         <li><a href="{% url 'livrare' %}">Livrare</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <a href="{% url 'produse' %}">Categorii</a>
+                    <ul class="submeniu">
+                        {% for cat in categorii_meniu %}
+                        <li>
+                            <a href="{{ cat.get_absolute_url }}">
+                                <i class="{{ cat.sigla }} icon-meniu" style="color: {{ cat.culoare }}"></i>
+                                {{ cat.nume }} ({{ cat.nr_produse }})
+                            </a>
+                        </li>
+                        {% endfor %}
                     </ul>
                 </li>
                 <li>
