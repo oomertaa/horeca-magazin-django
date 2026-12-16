@@ -7,6 +7,7 @@ __pycache__/
 *.py[cod]
 
 # backup-uri ale bazei de date
+backup/
 *.dump
 *.sqlite3
 
