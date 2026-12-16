@@ -1,0 +1,58 @@
+{% extends "horecaapp/baza.html" %}
+{% load static %}
+
+{% block titlu %}Adaugă produs - {{ firma.nume }}{% endblock %}
+
+{% block stiluri %}<link rel="stylesheet" href="{% static 'horecaapp/css/formulare.css' %}">{% endblock %}
+
+{% block continut %}
+<h1>Adaugă un produs</h1>
+<p>Prețul de vânzare nu se introduce direct: se calculează din prețul de achiziție și adaosul comercial.</p>
+
+<form method="post" enctype="multipart/form-data" class="formular-produs" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <ul class="erori-formular">
+        {% for eroare in form.non_field_errors %}<li>{{ eroare }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    <fieldset>
+        <legend>Date despre produs</legend>
+        {% for camp in form %}
+            {% if camp.name != "pret_achizitie" and camp.name != "adaos_procent" %}
+                {% include "horecaapp/camp_formular.html" %}
+            {% endif %}
+        {% endfor %}
+    </fieldset>
+
+    <fieldset class="calcul-pret">
+        <legend>Calculul prețului</legend>
+        {% with camp=form.pret_achizitie %}{% include "horecaapp/camp_formular.html" %}{% endwith %}
+        {% with camp=form.adaos_procent %}{% include "horecaapp/camp_formular.html" %}{% endwith %}
+        <p class="pret-estimat">Preț de vânzare estimat: <strong id="pret-estimat">—</strong></p>
+    </fieldset>
+
+    <div class="butoane-formular">
+        <button type="submit">Salvează produsul</button>
+        <a href="{% url 'produse' %}">Renunță</a>
+    </div>
+</form>
+
+<script>
+    (function () {
+        const achizitie = document.getElementById("{{ form.pret_achizitie.id_for_label }}");
+        const adaos = document.getElementById("{{ form.adaos_procent.id_for_label }}");
+        const afisaj = document.getElementById("pret-estimat");
+        function actualizeaza() {
+            const p = parseFloat(achizitie.value);
+            const a = parseInt(adaos.value, 10);
+            afisaj.textContent = (p > 0 && a >= 0) ? (p * (1 + a / 100)).toFixed(2) + " lei" : "—";
+        }
+        achizitie.addEventListener("input", actualizeaza);
+        adaos.addEventListener("input", actualizeaza);
+        actualizeaza();
+    })();
+</script>
+{% endblock %}

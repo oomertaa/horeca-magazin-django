@@ -8,6 +8,7 @@ urlpatterns = [
     path('istoric/', views.istoric, name="istoric"),
     path('despre/', views.despre, name="despre"),
     path('produse/', views.afis_produse, name="produse"),
+    path('produse/adauga/', views.adauga_produs, name="adauga_produs"),
     path('produse/<int:id>/', views.detalii_produs, name="produs"),
     path('categorii/<slug:slug>/', views.afis_categorie, name="categorie"),
     path('contact/', views.in_lucru, name="contact"),

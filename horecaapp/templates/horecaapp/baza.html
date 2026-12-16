@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{% static 'horecaapp/css/mesaje.css' %}">
     <link rel="stylesheet" href="{% static 'horecaapp/css/produse.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    {% block stiluri %}{% endblock %}
 </head>
 <body>
     <header>
@@ -26,6 +27,7 @@
                     <a href="{% url 'produse' %}">Produse</a>
                     <ul class="submeniu">
                         <li><a href="{% url 'produse' %}">Toate produsele</a></li>
+                        <li><a href="{% url 'adauga_produs' %}">Adaugă produs</a></li>
                         <li><a href="{% url 'cerere_oferta' %}">Cerere de ofertă</a></li>
                         <li><a href="{% url 'livrare' %}">Livrare</a></li>
                     </ul>

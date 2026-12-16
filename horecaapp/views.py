@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.http import HttpResponse
 from django.contrib import messages
 from django.conf import settings
@@ -7,6 +7,7 @@ from datetime import datetime
 from urllib.parse import urlencode, urlparse
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from .models import Produs, Categorie
+from .forms import ProdusForm
 
 
 ZILE = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"]
@@ -294,6 +295,29 @@ def detalii_produs(request, id):
         "similare": similare,
         "stoc_min": settings.STOC_MIN,
     })
+
+
+def adauga_produs(request):
+    inregistreaza_accesare(request)
+    if request.method == "POST":
+        form = ProdusForm(request.POST, request.FILES)
+        if form.is_valid():
+            produs = form.save(commit=False)
+            pret_achizitie = form.cleaned_data["pret_achizitie"]
+            adaos = form.cleaned_data["adaos_procent"]
+            produs.pret = ProdusForm.calculeaza_pret(pret_achizitie, adaos)
+            produs.disponibil = produs.stoc > 0
+            produs.save()
+            form.save_m2m()
+            messages.success(request, f"Produsul „{produs.nume}” a fost adăugat cu prețul de {produs.pret} lei "
+                                      f"({pret_achizitie} lei + {adaos}% adaos).")
+            if not produs.disponibil:
+                messages.warning(request, "Produsul are stocul 0, așa că a fost salvat ca indisponibil.")
+            return redirect(produs.get_absolute_url())
+        messages.error(request, "Produsul nu a fost salvat. Corectați câmpurile marcate cu roșu.")
+    else:
+        form = ProdusForm()
+    return render(request, "horecaapp/adauga_produs.html", {"form": form})
 
 
 def in_lucru(request):

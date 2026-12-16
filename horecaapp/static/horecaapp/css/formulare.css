@@ -1,0 +1,116 @@
+.formular-produs {
+    max-width: 720px;
+    background: #fff;
+    padding: 20px 24px;
+    border-radius: 8px;
+    border: 1px solid #e0cfc0;
+}
+
+.formular-produs fieldset {
+    border: 1px solid #e0cfc0;
+    border-radius: 6px;
+    margin: 0 0 18px;
+    padding: 10px 16px 4px;
+}
+
+.formular-produs legend {
+    color: #7a2e1d;
+    font-weight: bold;
+    padding: 0 6px;
+}
+
+.camp-formular {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 14px;
+}
+
+.camp-formular label {
+    font-weight: bold;
+}
+
+.camp-formular.obligatoriu label::after {
+    content: " *";
+    color: #b3261e;
+}
+
+.camp-formular input:not([type="checkbox"]):not([type="file"]),
+.camp-formular select,
+.camp-formular textarea {
+    padding: 7px 9px;
+    border: 1px solid #c9b6a4;
+    border-radius: 5px;
+    font: inherit;
+}
+
+.camp-formular input:focus,
+.camp-formular select:focus,
+.camp-formular textarea:focus {
+    outline: 2px solid #7a2e1d;
+    border-color: #7a2e1d;
+}
+
+.camp-formular .ajutor {
+    color: #6b5a4c;
+    font-size: 0.85em;
+}
+
+.camp-cu-erori input,
+.camp-cu-erori select,
+.camp-cu-erori textarea {
+    border-color: #b3261e;
+    background: #fdf0ef;
+}
+
+.eroare-camp {
+    margin: 0;
+    color: #b3261e;
+    font-size: 0.9em;
+}
+
+.eroare-camp::before {
+    content: "\26A0  ";
+}
+
+.erori-formular {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-left: 5px solid #b3261e;
+    background: #fdf0ef;
+    color: #b3261e;
+}
+
+.calcul-pret {
+    background: #fbefe6;
+}
+
+.pret-estimat {
+    font-size: 1.1em;
+}
+
+.pret-estimat strong {
+    color: #7a2e1d;
+}
+
+.butoane-formular {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.butoane-formular button {
+    padding: 9px 22px;
+    border: none;
+    border-radius: 6px;
+    background: #7a2e1d;
+    color: #fff;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.butoane-formular button:hover {
+    background: #5c2115;
+}

@@ -1,0 +1,6 @@
+<div class="camp-formular{% if camp.errors %} camp-cu-erori{% endif %}{% if camp.field.required %} obligatoriu{% endif %}">
+    {{ camp.label_tag }}
+    {{ camp }}
+    {% if camp.help_text %}<small class="ajutor">{{ camp.help_text }}</small>{% endif %}
+    {% for eroare in camp.errors %}<p class="eroare-camp">{{ eroare }}</p>{% endfor %}
+</div>
