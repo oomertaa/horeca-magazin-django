@@ -1,3 +1,4 @@
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -332,3 +333,182 @@ class Depozitare(models.Model):
 
     def __str__(self):
         return f"{self.produs.nume} in {self.zona}: {self.cantitate} buc."
+
+
+class Utilizator(AbstractUser):
+    # campurile sunt obligatorii in formularul de inregistrare;
+    # in model pot lipsi ca sa mearga si createsuperuser
+    telefon = models.CharField(max_length=15, blank=True)
+    data_nasterii = models.DateField(null=True, blank=True)
+    tara = models.CharField(max_length=60, blank=True)
+    oras = models.CharField(max_length=60, blank=True)
+    strada = models.CharField(max_length=150, blank=True)
+
+    class Meta:
+        verbose_name = "utilizator"
+        verbose_name_plural = "utilizatori"
+
+    def __str__(self):
+        return self.username
+
+
+class Profil(models.Model):
+    utilizator = models.OneToOneField(Utilizator, on_delete=models.CASCADE, related_name="profil")
+    nume_firma = models.CharField(max_length=100, blank=True)
+    cui = models.CharField(max_length=12, blank=True)
+    adresa_livrare = models.CharField(max_length=200, blank=True)
+    newsletter = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "profil"
+        verbose_name_plural = "profiluri"
+
+    def __str__(self):
+        return f"Profil {self.utilizator.username}"
+
+
+class Departament(models.Model):
+    nume = models.CharField(max_length=60, unique=True)
+    descriere = models.TextField(blank=True)
+    sef = models.OneToOneField(
+        "Angajat",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="departament_condus",
+    )
+
+    class Meta:
+        verbose_name = "departament"
+        verbose_name_plural = "departamente"
+        ordering = ["nume"]
+
+    def __str__(self):
+        return self.nume
+
+
+class Angajat(models.Model):
+    utilizator = models.OneToOneField(Utilizator, on_delete=models.CASCADE, related_name="angajat")
+    departament = models.ForeignKey(Departament, on_delete=models.PROTECT, related_name="angajati")
+    functie = models.CharField(max_length=60)
+    data_angajare = models.DateField(default=timezone.now)
+    salariu = models.DecimalField(max_digits=8, decimal_places=2)
+
+    class Meta:
+        verbose_name = "angajat"
+        verbose_name_plural = "angajati"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(salariu__gt=0),
+                name="angajat_salariu_pozitiv",
+                violation_error_message="Salariul trebuie sa fie mai mare decat 0.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.utilizator.get_full_name() or self.utilizator.username} ({self.functie})"
+
+
+class Comanda(models.Model):
+    STATUSURI = [
+        ("plasata", "Plasata"),
+        ("procesare", "In procesare"),
+        ("livrata", "Livrata"),
+        ("anulata", "Anulata"),
+    ]
+
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.PROTECT, related_name="comenzi")
+    produse = models.ManyToManyField(Produs, through="ProdusComanda", related_name="comenzi")
+    data_plasare = models.DateTimeField(default=timezone.now)
+    status = models.CharField(max_length=10, choices=STATUSURI, default="plasata")
+    prin_curier = models.BooleanField(default=True)
+    adresa_livrare = models.CharField(max_length=200)
+    observatii = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "comanda"
+        verbose_name_plural = "comenzi"
+        ordering = ["-data_plasare"]
+
+    def __str__(self):
+        return f"Comanda {self.id} ({self.utilizator.username})"
+
+
+class ProdusComanda(models.Model):
+    """Asocierea M:N Comanda - Produs, cu atributul cantitate."""
+
+    comanda = models.ForeignKey(Comanda, on_delete=models.CASCADE)
+    produs = models.ForeignKey(Produs, on_delete=models.PROTECT)
+    cantitate = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        verbose_name = "produs din comanda"
+        verbose_name_plural = "produse din comenzi"
+        constraints = [
+            models.UniqueConstraint(fields=["comanda", "produs"], name="produs_o_data_per_comanda"),
+            models.CheckConstraint(
+                condition=models.Q(cantitate__gte=1),
+                name="comanda_cantitate_minima",
+                violation_error_message="Cantitatea trebuie sa fie cel putin 1.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.cantitate} x {self.produs.nume}"
+
+
+class Review(models.Model):
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.CASCADE, related_name="reviewuri")
+    rating = models.PositiveSmallIntegerField()
+    comentariu = models.TextField()
+    data = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "review"
+        verbose_name_plural = "review-uri"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(rating__gte=1, rating__lte=5),
+                name="review_rating_1_5",
+                violation_error_message="Rating-ul trebuie sa fie intre 1 si 5.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.rating}/5 de la {self.utilizator.username}"
+
+
+class IntrebareProdus(models.Model):
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.CASCADE, related_name="intrebari")
+    text = models.TextField()
+    raspuns = models.TextField(blank=True)
+    data = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "intrebare despre produs"
+        verbose_name_plural = "intrebari despre produse"
+
+    def __str__(self):
+        return self.text[:50]
+
+
+class Voucher(models.Model):
+    utilizator = models.ForeignKey(Utilizator, on_delete=models.CASCADE, related_name="vouchere")
+    cod = models.CharField(max_length=20, unique=True)
+    procent_reducere = models.PositiveSmallIntegerField()
+    data_expirare = models.DateField()
+    folosit = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "voucher"
+        verbose_name_plural = "vouchere"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(procent_reducere__gte=1, procent_reducere__lte=90),
+                name="voucher_procent_valid",
+                violation_error_message="Reducerea trebuie sa fie intre 1% si 90%.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.cod} (-{self.procent_reducere}%)"

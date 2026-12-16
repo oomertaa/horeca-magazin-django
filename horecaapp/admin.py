@@ -3,12 +3,15 @@ import json
 
 from django.conf import settings
 from django.contrib import admin, messages
+from django.contrib.auth.admin import UserAdmin
 from django.core.serializers.json import DjangoJSONEncoder
 from django.http import HttpResponse
 from django.utils.html import format_html
 
-from .models import (Ambalaj, Brand, Categorie, Depozitare, Produs,
-                     SediuCompanie, ServiciuAditional, ZonaDepozitare)
+from .models import (Ambalaj, Angajat, Brand, Categorie, Comanda, Departament,
+                     Depozitare, IntrebareProdus, Produs, ProdusComanda, Profil,
+                     Review, SediuCompanie, ServiciuAditional, Utilizator, Voucher,
+                     ZonaDepozitare)
 
 admin.site.site_title = "HorecaPro admin"
 admin.site.site_header = "HorecaPro - Administrare magazin"
@@ -194,3 +197,63 @@ class DepozitareAdmin(admin.ModelAdmin):
     search_fields = ("produs__nume", "zona__cod_zona")
     search_help_text = "Caută după numele produsului sau codul zonei de depozitare."
     autocomplete_fields = ("produs",)
+
+
+class ProfilInline(admin.StackedInline):
+    model = Profil
+    can_delete = False
+    extra = 0
+
+
+@admin.register(Utilizator)
+class UtilizatorAdmin(UserAdmin):
+    list_display = ("username", "email", "first_name", "last_name", "telefon", "oras", "is_staff")
+    search_fields = ("username", "email", "first_name", "last_name", "telefon")
+    fieldsets = UserAdmin.fieldsets + (
+        ("Date de contact", {"fields": ("telefon", "data_nasterii", "tara", "oras", "strada")}),
+    )
+    inlines = [ProfilInline]
+
+
+@admin.register(Departament)
+class DepartamentAdmin(admin.ModelAdmin):
+    list_display = ("nume", "sef")
+    search_fields = ("nume",)
+
+
+@admin.register(Angajat)
+class AngajatAdmin(admin.ModelAdmin):
+    list_display = ("utilizator", "functie", "departament", "data_angajare")
+    list_filter = ("departament",)
+    search_fields = ("utilizator__username", "functie")
+
+
+class ProdusComandaInline(admin.TabularInline):
+    model = ProdusComanda
+    extra = 1
+
+
+@admin.register(Comanda)
+class ComandaAdmin(admin.ModelAdmin):
+    list_display = ("id", "utilizator", "data_plasare", "status", "prin_curier")
+    list_filter = ("status", "prin_curier")
+    search_fields = ("utilizator__username", "adresa_livrare")
+    inlines = [ProdusComandaInline]
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ("utilizator", "rating", "data")
+    list_filter = ("rating",)
+
+
+@admin.register(IntrebareProdus)
+class IntrebareProdusAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "utilizator", "data")
+    search_fields = ("text",)
+
+
+@admin.register(Voucher)
+class VoucherAdmin(admin.ModelAdmin):
+    list_display = ("cod", "utilizator", "procent_reducere", "data_expirare", "folosit")
+    list_filter = ("folosit",)

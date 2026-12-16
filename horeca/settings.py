@@ -155,6 +155,10 @@ MAILERS = {
     },
 }
 
+# Utilizatori
+AUTH_USER_MODEL = "horecaapp.Utilizator"
+LOGIN_URL = "login"
+
 # Mesaje
 # Implicit Django ignora mesajele de nivel DEBUG (MESSAGE_LEVEL = INFO),
 # asa ca il coboram ca sa fie afisate si mesajele de depanare.
