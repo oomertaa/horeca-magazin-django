@@ -1,4 +1,5 @@
-.formular-produs {
+.formular-produs,
+.formular-cont {
     max-width: 720px;
     background: #fff;
     padding: 20px 24px;
@@ -6,14 +7,16 @@
     border: 1px solid #e0cfc0;
 }
 
-.formular-produs fieldset {
+.formular-produs fieldset,
+.formular-cont fieldset {
     border: 1px solid #e0cfc0;
     border-radius: 6px;
     margin: 0 0 18px;
     padding: 10px 16px 4px;
 }
 
-.formular-produs legend {
+.formular-produs legend,
+.formular-cont legend {
     color: #7a2e1d;
     font-weight: bold;
     padding: 0 6px;
@@ -112,5 +115,70 @@
 }
 
 .butoane-formular button:hover {
+    background: #5c2115;
+}
+
+.formular-cont {
+    max-width: 560px;
+}
+
+.camp-formular:has(input[type="checkbox"]) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.camp-formular input[type="checkbox"] {
+    order: -1;
+}
+
+.camp-formular:has(input[type="checkbox"]) label {
+    font-weight: normal;
+}
+
+.camp-formular:has(input[type="checkbox"]) .ajutor,
+.camp-formular:has(input[type="checkbox"]) .eroare-camp {
+    width: 100%;
+}
+
+.link-cont {
+    margin-top: 14px;
+}
+
+.tabel-date {
+    border-collapse: collapse;
+    min-width: 420px;
+    margin-bottom: 18px;
+    background: #fff;
+}
+
+.tabel-date th,
+.tabel-date td {
+    text-align: left;
+    padding: 7px 12px;
+    border-bottom: 1px solid #e0cfc0;
+}
+
+.tabel-date th {
+    width: 45%;
+    color: #6b5a4c;
+    font-weight: normal;
+}
+
+.actiuni-profil {
+    display: flex;
+    gap: 16px;
+}
+
+.actiuni-profil a {
+    padding: 8px 16px;
+    border-radius: 6px;
+    background: #7a2e1d;
+    color: #fff;
+    text-decoration: none;
+}
+
+.actiuni-profil a:hover {
     background: #5c2115;
 }

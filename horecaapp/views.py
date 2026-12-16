@@ -1,4 +1,11 @@
+from functools import wraps
+
 from django.shortcuts import render, redirect
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.utils import translation
+from django.views.decorators.http import require_POST
 from django.http import HttpResponse
 from django.contrib import messages
 from django.conf import settings
@@ -6,8 +13,9 @@ from django.utils.html import escape
 from datetime import datetime
 from urllib.parse import urlencode, urlparse
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from .models import Produs, Categorie
-from .forms import ProdusForm
+from .models import Produs, Categorie, Profil
+from .forms import (ProdusForm, InregistrareForm, ProfilForm, LoginForm,
+                    EditareUtilizatorForm, SchimbareParolaForm, ETICHETE_UTILIZATOR)
 
 
 ZILE = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"]
@@ -318,6 +326,152 @@ def adauga_produs(request):
     else:
         form = ProdusForm()
     return render(request, "horecaapp/adauga_produs.html", {"form": form})
+
+
+def in_romana(view):
+    # mesajele standard Django (parole, autentificare) apar in romana doar pe aceste pagini
+    @wraps(view)
+    def interior(request, *args, **kwargs):
+        with translation.override("ro"):
+            return view(request, *args, **kwargs)
+    return interior
+
+
+def text_afisare(valoare):
+    if valoare is None or valoare == "":
+        return "—"
+    if isinstance(valoare, bool):
+        return "Da" if valoare else "Nu"
+    if hasattr(valoare, "strftime"):
+        return valoare.strftime("%d.%m.%Y")
+    return str(valoare)
+
+
+def salveaza_in_sesiune(request, utilizator):
+    campuri = ["username", "first_name", "last_name", "email", "telefon", "data_nasterii", "tara", "oras", "strada"]
+    request.session["utilizator"] = [
+        [ETICHETE_UTILIZATOR[c], text_afisare(getattr(utilizator, c))] for c in campuri
+    ]
+    profil = Profil.objects.filter(utilizator=utilizator).first()
+    if profil is None:
+        request.session["profil"] = None
+    else:
+        form = ProfilForm(instance=profil)
+        request.session["profil"] = [
+            [str(form.fields[c].label), text_afisare(getattr(profil, c))] for c in ProfilForm.Meta.fields
+        ]
+
+
+@in_romana
+def inregistrare(request):
+    inregistreaza_accesare(request)
+    if request.method == "POST":
+        form = InregistrareForm(request.POST)
+        form_profil = ProfilForm(request.POST)
+        if form.is_valid() and form_profil.is_valid():
+            with transaction.atomic():
+                utilizator = form.save()
+                if form_profil.are_date():
+                    profil = form_profil.save(commit=False)
+                    profil.utilizator = utilizator
+                    profil.save()
+            messages.success(request, f"Contul „{utilizator.username}” a fost creat. Vă puteți autentifica.")
+            return redirect("login")
+        messages.error(request, "Contul nu a fost creat. Corectați câmpurile marcate cu roșu.")
+    else:
+        form = InregistrareForm()
+        form_profil = ProfilForm()
+    return render(request, "horecaapp/inregistrare.html", {"form": form, "form_profil": form_profil})
+
+
+@in_romana
+def autentificare(request):
+    inregistreaza_accesare(request)
+    if request.user.is_authenticated:
+        return redirect("profil")
+    if request.method == "POST":
+        form = LoginForm(request, data=request.POST)
+        if form.is_valid():
+            utilizator = form.get_user()
+            login(request, utilizator)
+            if form.cleaned_data["tine_minte"]:
+                request.session.set_expiry(24 * 60 * 60)
+            else:
+                # sesiunea se termina la inchiderea browserului
+                request.session.set_expiry(0)
+            salveaza_in_sesiune(request, utilizator)
+            messages.success(request, f"Bine ați venit, {utilizator.first_name or utilizator.username}!")
+            return redirect("profil")
+    else:
+        form = LoginForm(request)
+    return render(request, "horecaapp/login.html", {"form": form})
+
+
+@require_POST
+def deconectare(request):
+    logout(request)
+    messages.info(request, "V-ați deconectat.")
+    return redirect("principala")
+
+
+@login_required
+def profil(request):
+    inregistreaza_accesare(request)
+    if "utilizator" not in request.session:
+        # de exemplu, autentificare facuta din admin
+        salveaza_in_sesiune(request, request.user)
+    return render(request, "horecaapp/profil.html", {
+        "date_utilizator": request.session["utilizator"],
+        "date_profil": request.session["profil"],
+    })
+
+
+@login_required
+@in_romana
+def schimba_parola(request):
+    inregistreaza_accesare(request)
+    if request.method == "POST":
+        form = SchimbareParolaForm(request.user, request.POST)
+        if form.is_valid():
+            utilizator = form.save()
+            update_session_auth_hash(request, utilizator)
+            messages.success(request, "Parola a fost schimbată.")
+            return redirect("profil")
+        messages.error(request, "Parola nu a fost schimbată. Corectați câmpurile marcate cu roșu.")
+    else:
+        form = SchimbareParolaForm(request.user)
+    return render(request, "horecaapp/schimba_parola.html", {"form": form})
+
+
+@login_required
+@in_romana
+def editeaza_date(request):
+    inregistreaza_accesare(request)
+    profil_existent = Profil.objects.filter(utilizator=request.user).first()
+    if request.method == "POST":
+        form = EditareUtilizatorForm(request.POST, instance=request.user)
+        form_profil = ProfilForm(request.POST, instance=profil_existent)
+        if form.is_valid() and form_profil.is_valid():
+            with transaction.atomic():
+                utilizator = form.save()
+                if profil_existent is not None:
+                    form_profil.save()
+                elif form_profil.are_date():
+                    profil_nou = form_profil.save(commit=False)
+                    profil_nou.utilizator = utilizator
+                    profil_nou.save()
+            salveaza_in_sesiune(request, utilizator)
+            messages.success(request, "Datele au fost actualizate.")
+            return redirect("profil")
+        messages.error(request, "Datele nu au fost salvate. Corectați câmpurile marcate cu roșu.")
+    else:
+        form = EditareUtilizatorForm(instance=request.user)
+        form_profil = ProfilForm(instance=profil_existent)
+    return render(request, "horecaapp/editeaza_date.html", {
+        "form": form,
+        "form_profil": form_profil,
+        "are_profil": profil_existent is not None,
+    })
 
 
 def in_lucru(request):

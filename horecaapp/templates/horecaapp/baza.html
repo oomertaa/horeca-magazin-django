@@ -55,6 +55,25 @@
                 </li>
                 <li><a href="{% url 'contact' %}">Contact</a></li>
                 <li><a href="{% url 'cos_virtual' %}">Coș virtual</a></li>
+                {% if user.is_authenticated %}
+                <li>
+                    <a href="{% url 'profil' %}">Contul meu ({{ user.username }})</a>
+                    <ul class="submeniu">
+                        <li><a href="{% url 'profil' %}">Datele mele</a></li>
+                        <li><a href="{% url 'editeaza_date' %}">Modifică datele</a></li>
+                        <li><a href="{% url 'schimba_parola' %}">Schimbă parola</a></li>
+                        <li>
+                            <form method="post" action="{% url 'logout' %}" class="form-logout">
+                                {% csrf_token %}
+                                <button type="submit">Logout</button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+                {% else %}
+                <li><a href="{% url 'login' %}">Login</a></li>
+                <li><a href="{% url 'inregistrare' %}">Înregistrare</a></li>
+                {% endif %}
                 <li>
                     <a href="{% url 'info' %}">Server</a>
                     <ul class="submeniu">

@@ -72,6 +72,26 @@ header {
     padding: 12px 18px;
 }
 
+/* logout se face prin POST, deci e un buton aranjat ca un link din meniu */
+.form-logout {
+    margin: 0;
+}
+
+.form-logout button {
+    width: 100%;
+    padding: 12px 18px;
+    border: none;
+    background: none;
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.form-logout button:hover {
+    background-color: #a8432c;
+}
+
 main {
     max-width: 960px;
     margin: 24px auto;

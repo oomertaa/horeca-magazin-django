@@ -1,0 +1,27 @@
+{% extends "horecaapp/baza.html" %}
+{% load static %}
+
+{% block titlu %}Autentificare - {{ firma.nume }}{% endblock %}
+
+{% block stiluri %}<link rel="stylesheet" href="{% static 'horecaapp/css/formulare.css' %}">{% endblock %}
+
+{% block continut %}
+<h1>Autentificare</h1>
+
+<form method="post" class="formular-cont" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <ul class="erori-formular">
+        {% for eroare in form.non_field_errors %}<li>{{ eroare }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    {% for camp in form %}{% include "horecaapp/camp_formular.html" %}{% endfor %}
+
+    <div class="butoane-formular">
+        <button type="submit">Intră în cont</button>
+    </div>
+    <p class="link-cont">Nu aveți cont? <a href="{% url 'inregistrare' %}">Înregistrați-vă</a>.</p>
+</form>
+{% endblock %}

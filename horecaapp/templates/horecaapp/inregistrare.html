@@ -1,0 +1,33 @@
+{% extends "horecaapp/baza.html" %}
+{% load static %}
+
+{% block titlu %}Înregistrare - {{ firma.nume }}{% endblock %}
+
+{% block stiluri %}<link rel="stylesheet" href="{% static 'horecaapp/css/formulare.css' %}">{% endblock %}
+
+{% block continut %}
+<h1>Creează un cont</h1>
+
+<form method="post" class="formular-cont" novalidate>
+    {% csrf_token %}
+
+    {% for eroare in form.non_field_errors %}<ul class="erori-formular"><li>{{ eroare }}</li></ul>{% endfor %}
+    {% for eroare in form_profil.non_field_errors %}<ul class="erori-formular"><li>{{ eroare }}</li></ul>{% endfor %}
+
+    <fieldset>
+        <legend>Date de cont</legend>
+        {% for camp in form %}{% include "horecaapp/camp_formular.html" %}{% endfor %}
+    </fieldset>
+
+    <fieldset>
+        <legend>Profil (opțional)</legend>
+        <p class="ajutor">Dacă nu completați nimic aici, contul se creează fără profil. Îl puteți completa oricând din pagina contului.</p>
+        {% for camp in form_profil %}{% include "horecaapp/camp_formular.html" %}{% endfor %}
+    </fieldset>
+
+    <div class="butoane-formular">
+        <button type="submit">Creează contul</button>
+        <a href="{% url 'login' %}">Am deja cont</a>
+    </div>
+</form>
+{% endblock %}

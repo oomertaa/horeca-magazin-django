@@ -1,0 +1,19 @@
+{% extends "horecaapp/baza.html" %}
+{% load static %}
+
+{% block titlu %}Schimbă parola - {{ firma.nume }}{% endblock %}
+
+{% block stiluri %}<link rel="stylesheet" href="{% static 'horecaapp/css/formulare.css' %}">{% endblock %}
+
+{% block continut %}
+<h1>Schimbă parola</h1>
+
+<form method="post" class="formular-cont" novalidate>
+    {% csrf_token %}
+    {% for camp in form %}{% include "horecaapp/camp_formular.html" %}{% endfor %}
+    <div class="butoane-formular">
+        <button type="submit">Schimbă parola</button>
+        <a href="{% url 'profil' %}">Renunță</a>
+    </div>
+</form>
+{% endblock %}

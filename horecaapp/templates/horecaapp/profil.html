@@ -1,0 +1,33 @@
+{% extends "horecaapp/baza.html" %}
+{% load static %}
+
+{% block titlu %}Contul meu - {{ firma.nume }}{% endblock %}
+
+{% block stiluri %}<link rel="stylesheet" href="{% static 'horecaapp/css/formulare.css' %}">{% endblock %}
+
+{% block continut %}
+<h1>Contul meu</h1>
+
+<h2>Date personale</h2>
+<table class="tabel-date">
+    {% for eticheta, valoare in date_utilizator %}
+    <tr><th>{{ eticheta }}</th><td>{{ valoare }}</td></tr>
+    {% endfor %}
+</table>
+
+<h2>Profil</h2>
+{% if date_profil %}
+<table class="tabel-date">
+    {% for eticheta, valoare in date_profil %}
+    <tr><th>{{ eticheta }}</th><td>{{ valoare }}</td></tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>Nu ați completat încă profilul (firmă, CUI, adresă de livrare, newsletter).</p>
+{% endif %}
+
+<div class="actiuni-profil">
+    <a href="{% url 'editeaza_date' %}">Modifică datele</a>
+    <a href="{% url 'schimba_parola' %}">Schimbă parola</a>
+</div>
+{% endblock %}

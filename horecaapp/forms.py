@@ -1,10 +1,12 @@
 import re
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 from django.core.exceptions import ValidationError
 
-from .models import Produs, Categorie, Brand
+from .models import Produs, Profil, Utilizator
 
 
 def incepe_cu_majuscula(valoare):
@@ -226,3 +228,169 @@ class ProdusForm(forms.ModelForm):
                     ),
                 )
         return date
+
+
+def nume_loc_valid(valoare):
+    if not re.fullmatch(r"[A-ZĂÂÎȘȚ][a-zA-ZăâîșțĂÂÎȘȚ\- ]*", valoare):
+        raise ValidationError(
+            "„%(valoare)s” trebuie să înceapă cu literă mare și să conțină doar litere, spații și cratime.",
+            code="nume_loc_invalid",
+            params={"valoare": valoare},
+        )
+
+
+def varsta(data_nasterii, azi=None):
+    azi = azi or date.today()
+    return azi.year - data_nasterii.year - ((azi.month, azi.day) < (data_nasterii.month, data_nasterii.day))
+
+
+ETICHETE_UTILIZATOR = {
+    "username": "Nume de utilizator",
+    "first_name": "Prenume",
+    "last_name": "Nume",
+    "email": "E-mail",
+    "telefon": "Telefon",
+    "data_nasterii": "Data nașterii",
+    "tara": "Țara",
+    "oras": "Orașul",
+    "strada": "Strada și numărul",
+}
+CAMPURI_DATE_PERSONALE = ["first_name", "last_name", "email", "telefon", "data_nasterii", "tara", "oras", "strada"]
+
+
+class DatePersonaleMixin:
+    """Validarile comune pentru inregistrare si pentru editarea datelor."""
+
+    def seteaza_obligatorii(self):
+        for nume in CAMPURI_DATE_PERSONALE:
+            camp = self.fields[nume]
+            camp.required = True
+            camp.error_messages["required"] = f"Câmpul „{camp.label}” este obligatoriu."
+        self.fields["email"].error_messages["invalid"] = "Adresa de e-mail nu este validă."
+        self.fields["data_nasterii"].error_messages["invalid"] = "Data nașterii nu este o dată validă."
+        for nume in ("tara", "oras"):
+            self.fields[nume].validators.append(nume_loc_valid)
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if Utilizator.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise ValidationError("Există deja un cont cu această adresă de e-mail.", code="email_existent")
+        return email
+
+    def clean_telefon(self):
+        telefon = re.sub(r"[\s.\-]", "", self.cleaned_data["telefon"])
+        if not re.fullmatch(r"(\+40|0)7\d{8}", telefon):
+            raise ValidationError(
+                "Numărul de telefon trebuie să fie un număr de mobil românesc: 07xxxxxxxx sau +407xxxxxxxx.",
+                code="telefon_invalid",
+            )
+        return telefon
+
+    def clean_data_nasterii(self):
+        data = self.cleaned_data["data_nasterii"]
+        if data > date.today():
+            raise ValidationError("Data nașterii nu poate fi în viitor.", code="data_viitor")
+        if varsta(data) < 16:
+            raise ValidationError("Trebuie să aveți cel puțin 16 ani pentru a vă crea un cont.", code="prea_tanar")
+        if varsta(data) > 120:
+            raise ValidationError("Data nașterii nu este realistă.", code="prea_batran")
+        return data
+
+    def clean_strada(self):
+        strada = " ".join(self.cleaned_data["strada"].split())
+        if not re.search(r"\d", strada):
+            raise ValidationError(
+                "Adresa trebuie să conțină și numărul (de exemplu: Str. Florilor nr. 12).",
+                code="strada_fara_numar",
+            )
+        return strada
+
+
+class InregistrareForm(DatePersonaleMixin, UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = Utilizator
+        fields = ["username"] + CAMPURI_DATE_PERSONALE
+        labels = ETICHETE_UTILIZATOR
+        help_texts = {
+            "username": "Maxim 150 de caractere: litere, cifre și @ . + - _",
+            "telefon": "Număr de mobil, de exemplu 0721 345 678.",
+        }
+        widgets = {"data_nasterii": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.seteaza_obligatorii()
+        self.fields["password1"].label = "Parolă"
+        self.fields["password2"].label = "Confirmarea parolei"
+        self.fields["username"].error_messages["unique"] = "Acest nume de utilizator este deja folosit."
+        self.error_messages["password_mismatch"] = "Cele două parole nu coincid."
+
+
+class ProfilForm(forms.ModelForm):
+    class Meta:
+        model = Profil
+        fields = ["nume_firma", "cui", "adresa_livrare", "newsletter"]
+        labels = {
+            "nume_firma": "Denumirea firmei",
+            "cui": "CUI (cod fiscal)",
+            "adresa_livrare": "Adresă de livrare",
+            "newsletter": "Doresc să primesc oferte pe e-mail",
+        }
+        help_texts = {
+            "cui": "Doar pentru firme, de exemplu RO12345678.",
+            "adresa_livrare": "Completați doar dacă diferă de adresa de mai sus.",
+        }
+
+    def clean_cui(self):
+        cui = self.cleaned_data["cui"].strip().upper().replace(" ", "")
+        if cui and not re.fullmatch(r"(RO)?\d{2,10}", cui):
+            raise ValidationError("CUI-ul are 2-10 cifre, opțional cu prefixul RO.", code="cui_invalid")
+        return cui
+
+    def clean(self):
+        date_profil = super().clean()
+        if bool(date_profil.get("nume_firma")) != bool(date_profil.get("cui")):
+            raise ValidationError(
+                "Pentru o firmă completați atât denumirea, cât și CUI-ul (sau lăsați-le pe amândouă goale).",
+                code="firma_incompleta",
+            )
+        return date_profil
+
+    def are_date(self):
+        return any(self.cleaned_data.get(camp) for camp in self.Meta.fields)
+
+
+class LoginForm(AuthenticationForm):
+    tine_minte = forms.BooleanField(required=False, label="Ține-mă minte o zi")
+
+    error_messages = {
+        "invalid_login": "Numele de utilizator sau parola nu sunt corecte.",
+        "inactive": "Acest cont este dezactivat.",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Nume de utilizator"
+        self.fields["password"].label = "Parolă"
+
+
+class EditareUtilizatorForm(DatePersonaleMixin, forms.ModelForm):
+    class Meta:
+        model = Utilizator
+        fields = CAMPURI_DATE_PERSONALE
+        labels = ETICHETE_UTILIZATOR
+        widgets = {"data_nasterii": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.seteaza_obligatorii()
+
+
+class SchimbareParolaForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["old_password"].label = "Parola actuală"
+        self.fields["new_password1"].label = "Parola nouă"
+        self.fields["new_password2"].label = "Confirmarea parolei noi"
+        self.error_messages["password_incorrect"] = "Parola actuală nu este corectă."
+        self.error_messages["password_mismatch"] = "Cele două parole noi nu coincid."
